@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>阿嬤的辦桌夾菜模擬器 3D</title>
+<meta name="claude:search" content="日系食玩風的 3D 台式辦桌夾菜遊戲。近距離看青花瓷碗與白飯，用 3D 竹筷從迴轉的玻璃轉盤夾菜，放開後物理堆疊，依高度與營養均衡計分並獲得阿嬤稱號。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body,#root{height:100%;margin:0}
+body{background:#2a0c0a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+canvas{display:block}
+</style></head><body><div id="root"></div>
+<script>
+const h=React.createElement,{useState,useRef,useEffect}=React;
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cvs=(w,hh,f)=>{const c=document.createElement('canvas');c.width=w;c.height=hh;f(c.getContext('2d'),w,hh);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+const dots=(base,cols,n,r)=>cvs(128,128,(x,w,hh)=>{x.fillStyle=base;x.fillRect(0,0,w,hh);for(let i=0;i<n;i++){x.fillStyle=pick(cols);x.beginPath();x.ellipse(rnd(0,w),rnd(0,hh),rnd(r/2,r),rnd(r/3,r),rnd(0,3),0,7);x.fill()}});
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.5},o));
+const mk=(g,m,x=0,y=0,z=0,s,r)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);if(s)o.scale.set(...s);if(r)o.rotation.set(...r);o.castShadow=true;o.receiveShadow=true;return o};
+const Gp=(...a)=>{const g=new THREE.Group();a.forEach(o=>g.add(o));return g};
+const SP=(r,a=8,b=6)=>new THREE.SphereGeometry(r,a,b),BXG=(x,y,z)=>new THREE.BoxGeometry(x,y,z),CY=(a,b,c,d=8)=>new THREE.CylinderGeometry(a,b,c,d);
+const V=(x,y,z)=>new CANNON.Vec3(x,y,z);
+const F={
+chicken:{n:2,c:'meat',sh:()=>new CANNON.Box(V(.9,.4,.4)),mk:(()=>{const m=M(0xffffff,{map:dots('#8a4a1a',['#c0702a','#5a2a0e','#e0903a'],70,10),roughness:.22,metalness:.1}),b=M(0xf4ecd8);return()=>Gp(mk(SP(.6),m,-.3,0,0,[1.2,.8,.8]),mk(new THREE.ConeGeometry(.4,.8,7),m,.5,0,0,0,[0,0,-1.57]),mk(CY(.1,.1,.6,6),b,1,.05,0,0,[0,0,1.57]),mk(SP(.17,6,5),b,1.32,.2,.08),mk(SP(.17,6,5),b,1.32,.2,-.08))})()},
+lion:{n:2,c:'meat',sh:()=>new CANNON.Sphere(.85),mk:(()=>{const m=M(0xffffff,{map:dots('#5b2a14',['#7a3a1c','#3a170a','#a0522d'],60,9),roughness:.2,metalness:.1}),l=M(0x4aa04a);return()=>Gp(mk(SP(.85,10,8),m),mk(SP(.5),l,0,-.72,0,[1.7,.2,1.7]))})()},
+katsu:{n:2,c:'meat',sh:()=>new CANNON.Box(V(.85,.22,.6)),mk:(()=>{const m=M(0xffffff,{map:dots('#d79a2e',['#a96a18','#f0c05a','#e8b040'],160,5),roughness:.9});return()=>Gp(mk(BXG(1.7,.4,1.2),m),mk(BXG(1.5,.06,1),m,0,.2,0))})()},
+pork:{n:2,c:'meat',sh:()=>new CANNON.Box(V(.65,.43,.65)),mk:(()=>{const L=[[0x6b2d14,.22],[0xf1dcc0,.14],[0xa3452b,.2],[0xf1dcc0,.12],[0xa3452b,.18]].map(l=>[M(l[0],{roughness:.25}),l[1]]);return()=>{const g=new THREE.Group();let y=-.43;L.forEach(l=>{g.add(mk(BXG(1.3,l[1],1.3),l[0],0,y+l[1]/2,0));y+=l[1]});return g}})()},
+cabbage:{n:1,c:'veg',sh:()=>new CANNON.Sphere(.75),mk:()=>{const g=new THREE.Group();for(let i=0;i<7;i++)g.add(mk(SP(.6,6,5),M(pick([0x7fc24a,0x9ed36a,0x5aa83a])),rnd(-.4,.4),i*.14-.4,rnd(-.4,.4),[1.3,.4,1],[0,rnd(0,3),rnd(-.3,.3)]));return g}},
+bok:{n:2,c:'veg',sh:()=>new CANNON.Box(V(.9,.2,.45)),mk:(()=>{const s=M(0xe9f2c4),l=M(0x3f9a3a);return()=>Gp(mk(BXG(1.1,.2,.3),s,-.2,0,-.22),mk(BXG(1.1,.2,.3),s,-.2,0,.22),mk(SP(.6),l,.6,.02,-.22,[1,.3,.8]),mk(SP(.6),l,.6,.02,.22,[1,.3,.8]))})()},
+egg:{n:3,c:'side',sh:()=>new CANNON.Box(V(.5,.3,.5)),mk:(()=>{const b=M(0x8a4a24,{roughness:.25});return()=>Gp(mk(SP(.55),b,0,-.1,0,[1,.75,1]),mk(CY(.46,.46,.06,12),M(0xfbf3e0),0,.27,0),mk(SP(.26),M(0xf2b01e,{roughness:.3}),0,.3,0,[1,.7,1]))})()},
+potato:{n:3,c:'side',sh:()=>new CANNON.Box(V(.48,.38,.48)),mk:(()=>{const m=M(0xffffff,{map:dots('#e0a23a',['#222','#f0b84a','#c88020'],70,4),roughness:.8});return()=>Gp(mk(BXG(.95,.75,.95),m))})()}};
+const KEYS=Object.keys(F);
+const gr=m=>{const dot='<circle cx="24" cy="32" r="2.5"/><circle cx="40" cy="32" r="2.5"/>',st='fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"',S1='<path d="M20 33q4-6 8 0M36 33q4-6 8 0" '+st+'/>';
+const E={smile:S1,heart:S1,shock:'<circle cx="24" cy="32" r="3.5"/><circle cx="40" cy="32" r="3.5"/><path d="M19 22q5-4 10 0M35 22q5-4 10 0" '+st+'/>',frown:dot+'<path d="M18 26l10-4M46 26l-10-4" '+st+'/>',angry:dot+'<path d="M18 22l10 5M46 22l-10 5" '+st+'/>',neutral:dot};
+const Mo={smile:'M26 43q6 6 12 0',heart:'M24 42q8 11 16 0z',shock:'M28 43a4 5 0 1 0 8 0a4 5 0 1 0-8 0',frown:'M26 48q6-7 12 0',angry:'M26 46l3-2 3 2 3-2 3 2',neutral:'M27 45h10'};
+const ex=m=='heart'?'<text x="46" y="14" font-size="14">💗</text>':m=='angry'?'<text x="44" y="14" font-size="14">💢</text>':'';
+return '<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="9" r="8" fill="#d9d9e2"/><ellipse cx="32" cy="22" rx="23" ry="15" fill="#d9d9e2"/><ellipse cx="32" cy="37" rx="20" ry="21" fill="#f9d9b8"/><circle cx="17" cy="41" r="4" fill="#ff9aa2" opacity=".5"/><circle cx="47" cy="41" r="4" fill="#ff9aa2" opacity=".5"/><g fill="#fff" fill-opacity=".35" stroke="#8b5e34" stroke-width="1.6"><circle cx="24" cy="32" r="7.5"/><circle cx="40" cy="32" r="7.5"/></g><g fill="#333">'+E[m]+'</g><path d="'+Mo[m]+'" fill="'+(m=='heart'?'#e8566b':m=='shock'?'#7a2020':'none')+'" stroke="#a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+ex+'</svg>'};
+const judge=s=>{
+if(s.n<4)return['仙女系金孫','frown','你吃這麼少喔？飯都沒配菜，阿嬤看了真心疼啦！'];
+if(s.wasted>4)return['桌邊廚餘製造機','angry','五告討債！按呢糟蹋食物，會被天公伯仔處罰啦！'];
+if(s.meat/s.n>.8)return['肉食恐龍','neutral','攏是肉！菜也要吃啦，小心便秘喔～'];
+if(s.meat==0)return['修行孫','angry','一塊肉都沒有？你是要去做仙喔！'];
+if(s.ht>=1.6&&s.bal&&s.wasted==0)return['最懂吃的乖金孫','heart','哎唷～阿嬤的乖金孫最會吃啦！'];
+return['普通乖孫','smile','嗯，還可以啦，下次疊高一點、不要浪費喔～']};
+const G={foods:[],dishes:[],wasted:0,phase:'start',held:null,rot:0,mv:0},UI={};
+const calc=()=>{const bw=G.foods.filter(f=>!f.w),n=bw.length;let top=2.62;bw.forEach(f=>top=Math.max(top,f.b.position.y+.4));const ht=n?top-2.62:0,cs=bw.map(f=>F[f.t].c),meat=cs.filter(c=>c=='meat').length,bal=meat>0&&cs.includes('veg');
+return{n,ht,bal,meat,wasted:G.wasted,sc:Math.max(0,Math.round((n*12+ht*18)*(bal?1.3:1)-G.wasted*15))}};
+
+function init(el){
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a0c0a);scene.fog=new THREE.Fog(0x2a0c0a,30,80);
+const cam=new THREE.PerspectiveCamera(45,1,.1,200),ren=new THREE.WebGLRenderer({antialias:true});
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(ren.domElement);
+const rs=()=>{const w=el.clientWidth,hh=el.clientHeight,a=w/hh,k=Math.max(1,13.3/a/12.2);ren.setSize(w,hh);cam.aspect=a;cam.position.set(0,9.5*k,-3+11.5*k);cam.lookAt(0,0,-3);cam.updateProjectionMatrix()};rs();addEventListener('resize',rs);
+scene.add(new THREE.HemisphereLight(0xfff0dc,0x6a2a20,.95));
+const dl=new THREE.DirectionalLight(0xffe2b8,.9);dl.position.set(6,14,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:45});scene.add(dl);
+const pl0=new THREE.PointLight(0xffb870,.6,40);pl0.position.set(0,9,2);scene.add(pl0);
+// 桌布
+const ct=cvs(256,256,(x,w,hh)=>{x.fillStyle='#c42a2a';x.fillRect(0,0,w,hh);x.strokeStyle='rgba(60,0,0,.18)';x.lineWidth=3;for(let i=-w;i<w*2;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+w,hh);x.stroke()}});ct.repeat.set(14,14);
+const tb=new THREE.Mesh(new THREE.CircleGeometry(60,48),new THREE.MeshStandardMaterial({map:ct,roughness:.35,metalness:.05}));tb.rotation.x=-Math.PI/2;tb.receiveShadow=true;scene.add(tb);
+// 玻璃轉盤
+const CZ=-18.5,RT=11;
+const tt=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.3,64),new THREE.MeshPhysicalMaterial({color:0xd5ecf2,transparent:true,opacity:.4,roughness:.08,metalness:.1}));tt.position.set(0,.15,CZ);tt.receiveShadow=true;scene.add(tt);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(13,.14,8,64),M(0xeaf6f8,{roughness:.1,flatShading:false}));rim.rotation.x=Math.PI/2;rim.position.set(0,.3,CZ);scene.add(rim);
+// 青花瓷碗
+const pr=[[.01,0],[1.2,0],[1.3,.25],[2.2,.65],[3,1.3],[3.5,2.3],[3.65,3.2],[3.45,3.2],[3.3,2.3],[2.8,1.4],[1.9,.85],[.01,.75]].map(p=>new THREE.Vector2(p[0],p[1]));
+const bt=cvs(512,256,(x,w,hh)=>{x.fillStyle='#f8f8f2';x.fillRect(0,0,w,hh);x.strokeStyle=x.fillStyle='#2d4fa0';x.lineWidth=5;x.fillRect(0,120,w,6);x.fillRect(0,236,w,5);
+for(let i=0;i<8;i++){const X=i*64;x.beginPath();for(let t=0;t<=64;t+=4){const px=X+t,py=185+22*Math.sin(t/64*6.283);t?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.beginPath();x.arc(X+16,151,11,0,4.7);x.stroke();x.beginPath();x.arc(X+48,219,11,Math.PI,Math.PI*2.7);x.stroke();x.beginPath();x.ellipse(X+32,160,10,5,.6,0,7);x.fill();x.beginPath();x.ellipse(X+32,210,10,5,-.6,0,7);x.fill()}});
+const bowl=new THREE.Mesh(new THREE.LatheGeometry(pr,36),new THREE.MeshStandardMaterial({map:bt,roughness:.12,side:THREE.DoubleSide}));bowl.castShadow=bowl.receiveShadow=true;scene.add(bowl);
+// 白飯
+const bump=cvs(128,128,(x,w,hh)=>{x.fillStyle='#777';x.fillRect(0,0,w,hh);for(let i=0;i<500;i++){x.fillStyle=pick(['#fff','#bbb','#444']);x.beginPath();x.ellipse(rnd(0,w),rnd(0,hh),4,2,rnd(0,3),0,7);x.fill()}});bump.repeat.set(4,4);
+const rice=new THREE.Mesh(new THREE.SphereGeometry(4,40,14,0,6.283,0,.97),M(0xf6f1e4,{bumpMap:bump,bumpScale:2,flatShading:false,roughness:.7}));rice.position.y=-1.38;rice.receiveShadow=true;scene.add(rice);
+const gm=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,5,4),M(0xfffaf0,{roughness:.6}),420),dm=new THREE.Object3D();
+for(let i=0;i<420;i++){const th=Math.acos(rnd(Math.cos(.8),1)),ph=rnd(0,6.283);dm.position.set(4*Math.sin(th)*Math.cos(ph),-1.38+4*Math.cos(th)+.02,4*Math.sin(th)*Math.sin(ph));dm.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));dm.scale.set(1.8,.8,.8);dm.updateMatrix();gm.setMatrixAt(i,dm.matrix)}scene.add(gm);
+// 熱氣
+const stT=cvs(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
+const steam=[...Array(7)].map((_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:stT,transparent:true,depthWrite:false,opacity:0}));s.userData={o:i/7,x:rnd(-1.6,1.6),z:rnd(-1.6,1.6)};scene.add(s);return s});
+// 竹筷
+const ch=new THREE.Group(),cm=M(0xd9a85a,{roughness:.4,flatShading:false}),cg=CY(.08,.035,8.5,6);cg.translate(0,4.25,0);
+const s1=new THREE.Mesh(cg,cm),s2=new THREE.Mesh(cg,cm);s1.castShadow=s2.castShadow=true;const cw=Gp(s1,s2);cw.rotation.set(.6,0,-.25);ch.add(cw);ch.visible=false;scene.add(ch);
+// 物理
+const world=new CANNON.World();world.gravity.set(0,-22,0);world.solver.iterations=14;world.defaultContactMaterial.friction=.45;world.defaultContactMaterial.restitution=.05;
+const fl=new CANNON.Body({mass:0,shape:new CANNON.Plane()});fl.quaternion.setFromAxisAngle(V(1,0,0),-Math.PI/2);world.addBody(fl);
+const rb=new CANNON.Body({mass:0,shape:new CANNON.Sphere(4)});rb.position.set(0,-1.38,0);world.addBody(rb);
+for(let i=0;i<18;i++){const a=i/18*6.283,b=new CANNON.Body({mass:0,shape:new CANNON.Box(V(.15,1.05,.65))}),q1=new CANNON.Quaternion(),q2=new CANNON.Quaternion();q1.setFromAxisAngle(V(0,1,0),a);q2.setFromAxisAngle(V(0,0,1),-.31);b.quaternion=q1.mult(q2);b.position.set(3.3*Math.cos(a),2.25,-3.3*Math.sin(a));world.addBody(b)}
+// 菜盤
+const N=5,GAP=.36,SPAN=N*GAP,OFS={1:[[0,0]],2:[[0,-.62],[0,.62]],3:[[-.62,-.5],[.62,-.5],[0,.62]]};
+const mkDish=()=>{const g=new THREE.Group();g.add(mk(CY(1.9,1.5,.3,24),M(0xfdfbf5,{roughness:.2,flatShading:false}),0,.15,0),mk(new THREE.TorusGeometry(1.86,.07,6,24),M(0xc8383a),0,.3,0,0,[1.57,0,0]));scene.add(g);return g};
+const put=(d,j)=>{const o=OFS[F[d.t].n][j],it=F[d.t].mk();it.userData={type:d.t,d,j,gen:d.gen};it.position.set(o[0],.62,o[1]);it.rotation.y=rnd(0,6.28);d.g.add(it);d.items[j]=it};
+const fill=d=>{d.items.forEach(i=>i&&d.g.remove(i));d.gen++;d.t=pick(KEYS);d.items=[];for(let j=0;j<F[d.t].n;j++)put(d,j)};
+G.dishes=[...Array(N)].map((_,i)=>{const d={g:mkDish(),phi:-SPAN/2+i*GAP,items:[],gen:0};fill(d);return d});
+// 指標
+const rc=new THREE.Raycaster(),nd=new THREE.Vector2(),pn=new THREE.Plane(new THREE.Vector3(0,1,0),0),tp=new THREE.Vector3();
+const aim=e=>{const r=ren.domElement.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);G.mv=1};
+const dom=ren.domElement;
+dom.addEventListener('pointermove',aim);
+dom.addEventListener('pointerdown',e=>{aim(e);G.down=1;if(G.phase!='play'||G.held)return;rc.setFromCamera(nd,cam);const list=G.dishes.flatMap(d=>d.items.filter(Boolean)),hit=rc.intersectObjects(list,true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.type)o=o.parent;if(!o)return;
+const{d,j,gen,type}=o.userData;d.items[j]=null;scene.attach(o);G.held=o;G.rot=rnd(0,6.28);o.rotation.set(0,G.rot,0);UI.hold(1);UI.say(pick(['夾穩喔，這塊最好吃啦！','慢慢來，對準碗喔～','哇，你夾到大塊的了！']),'smile');
+setTimeout(()=>{if(d.gen==gen&&!d.items[j])put(d,j)},900)});
+const up=()=>{G.down=0;const o=G.held;if(!o)return;G.held=null;UI.hold(0);
+if(o.position.z<-5){scene.remove(o);UI.say('先放回去啦，要夾到碗裡喔！','neutral');return}
+const f=F[o.userData.type],b=new CANNON.Body({mass:1.2,shape:f.sh(),linearDamping:.05,angularDamping:.35});b.position.set(o.position.x,o.position.y,o.position.z);b.quaternion.set(o.quaternion.x,o.quaternion.y,o.quaternion.z,o.quaternion.w);world.addBody(b);G.foods.push({m:o,b,t:o.userData.type});
+if(Math.hypot(o.position.x,o.position.z)<3.2)UI.say(pick(['對對對，疊高一點！','哎呀，好會疊喔！','這樣配飯才對味～']),'smile')};
+dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',up);
+dom.addEventListener('wheel',e=>{G.rot+=e.deltaY*.004});addEventListener('keydown',e=>{if(e.key=='q')G.rot-=.4;if(e.key=='e')G.rot+=.4});
+G.clear=()=>{G.foods.forEach(f=>{scene.remove(f.m);world.removeBody(f.b)});G.foods=[];G.wasted=0;if(G.held){scene.remove(G.held);G.held=null;UI.hold(0)}};
+// 迴圈
+let last=performance.now(),fr=0,px=0;
+const loop=t=>{const dt=Math.min((t-last)/1000,.05);last=t;
+G.dishes.forEach(d=>{d.phi+=.05*dt;if(d.phi>SPAN/2){d.phi-=SPAN;fill(d)}d.g.position.set(RT*Math.sin(d.phi),.25,CZ+RT*Math.cos(d.phi));d.g.rotation.y=d.phi});
+world.step(1/60,dt,3);
+G.foods.forEach(f=>{f.m.position.set(f.b.position.x,f.b.position.y,f.b.position.z);f.m.quaternion.set(f.b.quaternion.x,f.b.quaternion.y,f.b.quaternion.z,f.b.quaternion.w);
+const p=f.b.position;if(!f.w&&((Math.hypot(p.x,p.z)>3.9&&p.y<1.3)||p.y<-1)){f.w=1;G.wasted++;UI.say('五告討債！掉在桌上了啦！','shock')}});
+const hy=G.held?4.6:3;if(G.mv){rc.setFromCamera(nd,cam);pn.constant=-hy;if(rc.ray.intersectPlane(pn,tp)){tp.x=cl(tp.x,-7,7);tp.z=cl(tp.z,-8,6);ch.visible=true;ch.position.lerp(tp,.4)}}
+const a=G.held||G.down?.03:.16;s1.rotation.z+=(-a-s1.rotation.z)*.3;s2.rotation.z+=(a-s2.rotation.z)*.3;
+if(G.held){const o=G.held;o.position.lerp(ch.position,.3);o.rotation.y=G.rot;o.rotation.z+=(cl((px-ch.position.x)*.8,-.5,.5)-o.rotation.z)*.1}px=ch.position.x;
+steam.forEach(s=>{const u=s.userData;u.o=(u.o+dt*.18)%1;s.position.set(u.x+Math.sin(u.o*6)*.3,3+u.o*2.6,u.z);s.scale.setScalar(1.2+u.o*1.6);s.material.opacity=.32*Math.sin(u.o*Math.PI)});
+if(++fr%12==0&&G.phase=='play')UI.score(calc().sc);
+ren.render(scene,cam);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+
+function App(){
+const [phase,setPh]=useState('start'),[time,setTime]=useState(60),[score,setScore]=useState(0),[res,setRes]=useState(null),[hold,setHold]=useState(0),[sy,setSy]=useState({t:'乖孫，來，多吃一點喔！',m:'smile'}),mt=useRef();
+const ph=p=>{G.phase=p;setPh(p)};
+UI.say=(t,m)=>{setSy({t,m});clearTimeout(G.st);G.st=setTimeout(()=>setSy(s=>G.phase=='play'?{t:'慢慢夾，不要急啦～',m:'smile'}:s),2800)};
+UI.score=setScore;UI.hold=setHold;
+const finish=()=>{if(G.phase!='play')return;const s=calc(),j=judge(s);setRes({...s,t:j[0],m:j[1],l:j[2]});setScore(s.sc);setSy({t:j[2],m:j[1]});ph('end')};
+const start=()=>{G.clear();setScore(0);setTime(60);setRes(null);setSy({t:'來，筷子拿好，開動囉！',m:'smile'});ph('play')};
+useEffect(()=>{init(mt.current)},[]);
+useEffect(()=>{if(phase!='play')return;if(time<=0){finish();return}const id=setTimeout(()=>setTime(t=>t-1),1000);return()=>clearTimeout(id)},[time,phase]);
+const gl='bg-white/15 backdrop-blur-md border border-white/30 shadow-lg text-white';
+const card='bg-white/20 backdrop-blur-xl border border-white/40 rounded-3xl p-5 text-center shadow-2xl text-white w-full max-w-sm';
+const btn='mt-4 bg-gradient-to-b from-amber-300 to-amber-500 text-red-900 font-black rounded-full px-8 py-2 text-lg shadow-lg';
+return h('div',{className:'fixed inset-0'},
+h('div',{ref:mt,className:'absolute inset-0',style:{touchAction:'none'}}),
+h('div',{className:'absolute left-0 right-0 top-0 p-3 flex items-start gap-2 pointer-events-none'},
+h('div',{className:'w-16 h-16 shrink-0 rounded-full bg-amber-100 border-4 border-white/70 shadow-lg overflow-hidden',dangerouslySetInnerHTML:{__html:gr(sy.m)}}),
+h('div',{className:'flex-1 rounded-2xl px-3 py-2 text-sm font-bold min-h-[56px] flex items-center '+gl},sy.t),
+h('div',{className:'flex flex-col gap-1 text-sm font-black'},h('div',{className:'rounded-full px-3 py-1 '+gl},'⏱ '+time),h('div',{className:'rounded-full px-3 py-1 '+gl},'⭐ '+score))),
+h('div',{className:'absolute left-0 right-0 bottom-0 p-3 flex items-center justify-center gap-3'},
+hold?[h('button',{key:1,className:'rounded-full w-12 h-12 text-xl '+gl,onClick:()=>G.rot-=.5},'↺'),h('div',{key:2,className:'text-xs text-white/80'},'滾輪／Q E／按鈕可旋轉'),h('button',{key:3,className:'rounded-full w-12 h-12 text-xl '+gl,onClick:()=>G.rot+=.5},'↻')]:null,
+h('button',{className:'rounded-full px-4 py-2 font-black text-sm disabled:opacity-40 '+gl,disabled:phase!='play',onClick:finish},'端給阿嬤看')),
+phase=='start'&&h('div',{className:'absolute inset-0 bg-black/45 flex items-center justify-center p-5'},h('div',{className:card},
+h('div',{className:'text-3xl'},'🏮🍚🏮'),h('h1',{className:'text-2xl font-black mt-1'},'阿嬤的辦桌夾菜模擬器'),
+h('p',{className:'text-sm mt-3 leading-relaxed'},'按住轉盤上的菜夾起來，移到青花瓷碗的白飯上，放開就會掉落堆疊。'),
+h('p',{className:'text-sm mt-2 leading-relaxed'},'60 秒內疊得越高越扎實越好；肉＋菜均衡（配白飯）×1.3，掉到桌上每塊扣 15 分。'),
+h('button',{className:btn,onClick:start},'開動！'))),
+phase=='end'&&res&&h('div',{className:'absolute inset-0 bg-black/45 flex items-center justify-center p-5'},h('div',{className:card},
+h('div',{className:'w-20 h-20 mx-auto rounded-full bg-amber-100 border-4 border-white/70 overflow-hidden',dangerouslySetInnerHTML:{__html:gr(res.m)}}),
+h('div',{className:'text-xs mt-2 text-white/80'},'阿嬤頒發稱號'),h('h2',{className:'text-3xl font-black text-amber-300'},'【'+res.t+'】'),
+h('p',{className:'text-sm font-bold mt-2'},'「'+res.l+'」'),
+h('div',{className:'text-sm mt-3 space-y-1 text-left bg-black/25 rounded-2xl p-3'},
+h('div',null,'🍱 碗內菜餚：'+res.n+' 塊　📏 疊高：'+Math.round(res.ht*10)),
+h('div',null,'🥗 營養均衡：'+(res.bal?'有！總分 ×1.3':'沒有')),
+h('div',null,'🗑 掉在桌上：'+res.wasted+' 塊（-'+res.wasted*15+'）'),
+h('div',{className:'text-lg font-black text-amber-300 pt-1'},'總分：'+res.sc)),
+h('button',{className:btn,onClick:start},'再吃一攤'))))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>
